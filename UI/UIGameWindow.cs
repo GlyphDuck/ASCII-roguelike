@@ -33,7 +33,18 @@ namespace ASCII_roguelike.UI
                     {
                         InterfaceTiles.Add(new InterfaceTile(i, j, '╝', ConsoleColor.White));
                     }
-                    else if (j == 0 || j == Height - 1)
+                    else if (j == Height - 3)
+                    {
+                        if (i == 0)
+                        {
+                            InterfaceTiles.Add(new InterfaceTile(i, j, '╠', ConsoleColor.White));
+                        }
+                        else if (i == Width - 1)
+                        {
+                            InterfaceTiles.Add(new InterfaceTile(i, j, '╣', ConsoleColor.White));
+                        }
+                    }
+                    else if (j == 0 || j == Height - 1 || j == Height - 3)
                     {
                         InterfaceTiles.Add(new InterfaceTile(i, j, '═', ConsoleColor.White));
                     }

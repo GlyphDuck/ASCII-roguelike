@@ -16,7 +16,7 @@ namespace ASCII_roguelike.Core
             int x = 0;
             int y = 0;
             bool run = true;
-            World world = new World("Default World", 1, height, width);
+            World world = new World("Default World", 1, height-4, width-2);
             Render render = new Render();
 
             Console.Clear();

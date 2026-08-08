@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace ASCII_roguelike.Rendering
+﻿namespace ASCII_roguelike.Rendering
 {
     internal class Camera
     {
@@ -19,5 +15,33 @@ namespace ASCII_roguelike.Rendering
 
         public Camera()
         { Width = Console.WindowWidth; Height = Console.WindowHeight; X = 0; Y = 0; }
+
+        public char[] GetCameraVision(Map map)
+        {
+            char[] vision = new char[Width * Height];
+            for (int i = 0; i < Height; i++)
+            {
+                for (int j = 0; j < Width; j++)
+                {
+                    int mapX = X + j;
+                    int mapY = Y + i;
+                    if (mapX >= 0 && mapX < map.GetMapSize().Item1 && mapY >= 0 && mapY < map.GetMapSize().Item2)
+                    {
+                        vision[i * Width + j] = map.GetTile(mapX, mapY).Symbol;
+                    }
+                    else
+                    {
+                        vision[i * Width + j] = ' ';
+                    }
+                }
+            }
+            return vision;
+        }
+
+        public void Move(int dX, int dY)
+        {
+            X += dX;
+            Y += dY;
+        }
     }
 }
