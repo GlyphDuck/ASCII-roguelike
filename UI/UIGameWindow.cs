@@ -8,6 +8,48 @@ namespace ASCII_roguelike.UI
         int Height { get; set; }
         List<InterfaceTile> InterfaceTiles { get; set; } = new List<InterfaceTile>();
 
+        public char[] GetInterfaceViewport()
+        {
+            char[] viewport = new char[Width * Height];
+            for (int i = 0; i < Width; i++)
+            {
+                for (int j = 0; j < Height; j++)
+                {
+                    var tile = InterfaceTiles.FirstOrDefault(t => t.X == i && t.Y == j);
+                    if (tile != null)
+                    {
+                        viewport[j * Width + i] = tile.Symbol;
+                    }
+                    else
+                    {
+                        viewport[j * Width + i] = ' ';
+                    }
+                }
+            }
+            return viewport;
+        }
+
+        public ConsoleColor[] GetInterfaceColorViewport()
+        {
+            ConsoleColor[] colorViewport = new ConsoleColor[Width * Height];
+            for (int i = 0; i < Width; i++)
+            {
+                for (int j = 0; j < Height; j++)
+                {
+                    var tile = InterfaceTiles.FirstOrDefault(t => t.X == i && t.Y == j);
+                    if (tile != null)
+                    {
+                        colorViewport[j * Width + i] = tile.Color;
+                    }
+                    else
+                    {
+                        colorViewport[j * Width + i] = ConsoleColor.Black;
+                    }
+                }
+            }
+            return colorViewport;
+        }
+
         public UIGameWindow(int width, int height)
         {
             Width = width;

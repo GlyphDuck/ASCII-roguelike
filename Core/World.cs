@@ -76,5 +76,13 @@ namespace ASCII_roguelike.Core
         {
             Creatures.Remove(creature);
         }
+        public void AddStaticEntity(StaticEntity entity)
+        {
+            StaticEntities.Add(entity);
+        }
+        public void RemoveStaticEntity(StaticEntity entity)
+        {
+            StaticEntities.Remove(entity);
+        }
     }
 }

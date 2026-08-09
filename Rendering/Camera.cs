@@ -1,47 +1,39 @@
-﻿namespace ASCII_roguelike.Rendering
+﻿using ASCII_roguelike.Core;
+
+namespace ASCII_roguelike.Rendering
 {
     internal class Camera
     {
-        public int Width { get; private set; }
-        public int Height { get; private set; }
-        public int X { get; private set; }
-        public int Y { get; private set; }
-
-        public Camera(int width, int height, int x, int y)
-        { Width = width; Height = height; X = x; Y = y; }
-
-        public Camera(int width, int height)
-        { Width = width; Height = height; X = 0; Y = 0; }
-
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int CameraWidth { get; set; }
+        public int CameraHeight { get; set; }
         public Camera()
-        { Width = Console.WindowWidth; Height = Console.WindowHeight; X = 0; Y = 0; }
-
-        public char[] GetCameraVision(Map map)
         {
-            char[] vision = new char[Width * Height];
-            for (int i = 0; i < Height; i++)
-            {
-                for (int j = 0; j < Width; j++)
-                {
-                    int mapX = X + j;
-                    int mapY = Y + i;
-                    if (mapX >= 0 && mapX < map.GetMapSize().Item1 && mapY >= 0 && mapY < map.GetMapSize().Item2)
-                    {
-                        vision[i * Width + j] = map.GetTile(mapX, mapY).Symbol;
-                    }
-                    else
-                    {
-                        vision[i * Width + j] = ' ';
-                    }
-                }
-            }
-            return vision;
+            X = 0;
+            Y = 0;
+            CameraWidth = 80;
+            CameraHeight = 25;
         }
 
-        public void Move(int dX, int dY)
+        public Camera(int x, int y, int cameraWidth, int cameraHeight)
         {
-            X += dX;
-            Y += dY;
+            X = x;
+            Y = y;
+            CameraWidth = cameraWidth;
+            CameraHeight = cameraHeight;
+        }
+
+        public void Move(int deltaX, int deltaY, int speed)
+        {
+            X += deltaX * speed;
+            Y += deltaY * speed;
+        }
+
+        public void FocusOnPlayer(int playerX, int playerY)
+        {
+            X = playerX - CameraWidth / 2;
+            Y = playerY - CameraHeight / 2;
         }
     }
 }

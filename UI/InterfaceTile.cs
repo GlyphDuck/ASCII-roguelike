@@ -11,14 +11,14 @@ namespace ASCII_roguelike.UI
 
         public char Symbol { get; private set; }
 
-        public ConsoleColor ForegroundColor { get; private set; }
+        public ConsoleColor Color { get; private set; }
 
         public InterfaceTile(int x, int y, char symbol, ConsoleColor foregroundColor)
         {
             X = x;
             Y = y;
             Symbol = symbol;
-            ForegroundColor = foregroundColor;
+            Color = foregroundColor;
         }
     }
 }

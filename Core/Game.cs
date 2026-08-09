@@ -17,10 +17,10 @@ namespace ASCII_roguelike.Core
             int y = 0;
             bool run = true;
             World world = new World("Default World", 1, height-4, width-2);
-            Render render = new Render();
+            Render render = new Render(world,0, 0, width-2, height-4);
 
             Console.Clear();
-            render.DrawFirst(world.WorldMap, world.Creatures, world.StaticEntities);
+            render.GetViewportWithEntities();
 
             while (run)
             {
@@ -28,7 +28,7 @@ namespace ASCII_roguelike.Core
                 y = world.Creatures[0].Y;
                 ConsoleKey key = Console.ReadKey(true).Key;
                 run = world.Update(key);
-                render.DrawUpdate(world.WorldMap, world.Creatures[0], x, y);
+                render.UpdateEntityRendering(world.Creatures[0], x, y);
             }
         }
     }
