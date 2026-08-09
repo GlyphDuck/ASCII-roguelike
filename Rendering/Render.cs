@@ -1,5 +1,6 @@
 ﻿using ASCII_roguelike.Core;
 using ASCII_roguelike.Entites;
+using ASCII_roguelike.Entites.Creatures;
 using ASCII_roguelike.UI;
 
 namespace ASCII_roguelike.Rendering
@@ -9,15 +10,12 @@ namespace ASCII_roguelike.Rendering
         public Camera Camera { get; }
         public World World { get; }
         public UIGameWindow UI { get; }
-        char[] Viewport { get; set; }
-        ConsoleColor[] ColorViewport { get; set; }
+        ConsoleCell[] Viewport { get; set; }
 
-        public char[] GetViewport()
+        public ConsoleCell[] GetViewport()
         {
-            char[] viewport = new char[Camera.CameraWidth * Camera.CameraHeight];
-            ColorViewport = new ConsoleColor[Camera.CameraWidth * Camera.CameraHeight];
-            char[] UIviewport = UI.GetInterfaceViewport();
-            ConsoleColor[] UIColorViewport = UI.GetInterfaceColorViewport();
+            ConsoleCell[] viewport = new ConsoleCell[Camera.CameraWidth * Camera.CameraHeight];
+            ConsoleCell[] UIviewport = UI.GetInterfaceViewport();
             for (int i = 0; i < Camera.CameraWidth; i++)
             {
                 for (int j = 0; j < Camera.CameraHeight; j++)
@@ -26,20 +24,14 @@ namespace ASCII_roguelike.Rendering
                     int worldY = Camera.Y + j;
                     if (worldX >= 0 && worldX < World.WorldMap.GetMapSize().Item1 && worldY >= 0 && worldY < World.WorldMap.GetMapSize().Item2)
                     {
-                        if (UIviewport[j * Camera.CameraWidth + i] != ' ')
-                        {
+                        if (UIviewport[j * Camera.CameraWidth + i].Symbol != ' ')
                             viewport[j * Camera.CameraWidth + i] = UIviewport[j * Camera.CameraWidth + i];
-                            ColorViewport[j * Camera.CameraWidth + i] = UIColorViewport[j * Camera.CameraWidth + i];
-                        }
                         else
-                        {
-                            viewport[j * Camera.CameraWidth + i] = World.WorldMap.Tiles[worldY, worldX].Symbol;
-                            ColorViewport[j * Camera.CameraWidth + i] = World.WorldMap.Tiles[worldY, worldX].Color;
-                        }
+                            viewport[j * Camera.CameraWidth + i] = new ConsoleCell(World.WorldMap.Tiles[worldY, worldX].Symbol, World.WorldMap.Tiles[worldY, worldX].Color);
                     }
                     else
                     {
-                        viewport[j * Camera.CameraWidth + i] = ' ';
+                        viewport[j * Camera.CameraWidth + i] = new ConsoleCell(' ', ConsoleColor.White);
                     }
                 }
             }
@@ -56,8 +48,7 @@ namespace ASCII_roguelike.Rendering
                 int relativeY = creature.Y - Camera.Y;
                 if (relativeX >= 0 && relativeX < Camera.CameraWidth && relativeY >= 0 && relativeY < Camera.CameraHeight)
                 {
-                    Viewport[relativeY * Camera.CameraWidth + relativeX] = creature.Symbol;
-                    ColorViewport[relativeY * Camera.CameraWidth + relativeX] = creature.Color;
+                    Viewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(creature.Symbol, creature.Color);
                 }
             }
             foreach (var entity in World.StaticEntities)
@@ -66,8 +57,7 @@ namespace ASCII_roguelike.Rendering
                 int relativeY = entity.Y - Camera.Y;
                 if (relativeX >= 0 && relativeX < Camera.CameraWidth && relativeY >= 0 && relativeY < Camera.CameraHeight)
                 {
-                    Viewport[relativeY * Camera.CameraWidth + relativeX] = entity.Symbol;
-                    ColorViewport[relativeY * Camera.CameraWidth + relativeX] = entity.Color;
+                    Viewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(entity.Symbol, entity.Color);
                 }
             }
 
@@ -76,22 +66,19 @@ namespace ASCII_roguelike.Rendering
             {
                 for (int i = 0; i < Camera.CameraWidth; i++)
                 {
-                    Console.ForegroundColor = ColorViewport[j * Camera.CameraWidth + i];
-                    Console.Write(Viewport[j * Camera.CameraWidth + i]);
+                    Console.ForegroundColor = Viewport[j * Camera.CameraWidth + i].Color;
+                    Console.Write(Viewport[j * Camera.CameraWidth + i].Symbol);
                 }
                 if (j != Camera.CameraHeight - 1)
                     Console.WriteLine();
             }
         }
 
-        public void UpdateEntityRendering(Entity entity, int prevX, int prevY)
+        public void UpdateRendering(char symbol, ConsoleColor color, int x, int y)
         {
-            Console.SetCursorPosition(prevX - Camera.X, prevY - Camera.Y);
-            Console.ForegroundColor = World.WorldMap.Tiles[prevY, prevX].Color;
-            Console.Write(World.WorldMap.Tiles[prevY, prevX].Symbol);
-            Console.SetCursorPosition(entity.X - Camera.X, entity.Y - Camera.Y);
-            Console.ForegroundColor = entity.Color;
-            Console.Write(entity.Symbol);
+            Console.SetCursorPosition(x, y);
+            Console.ForegroundColor = color;
+            Console.Write(symbol);
         }
 
         public Render(World world, int x, int y, int width, int height)
