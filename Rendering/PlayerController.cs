@@ -8,6 +8,8 @@ namespace ASCII_roguelike.Core
 {
     internal class PlayerController
     {
+        private int _cameraX, _cameraY;
+        private int _relativeX, _relativeY;
         private Player _player;
         private World _world;
         private Camera _camera;
@@ -19,6 +21,8 @@ namespace ASCII_roguelike.Core
             _world = world;
             _camera = camera;
             _inputHandler = inputHandler;
+            // camera будет следовать за игроком
+            _camera.Target = _player;
         }
         public bool Update(ConsoleKey key)
         {
@@ -58,7 +62,7 @@ namespace ASCII_roguelike.Core
 
         public void UpdateCamera()
         {
-            _camera.FocusOnPlayer(_player.X, _player.Y);
+            _camera.Update(_world);
         }
     }
 }

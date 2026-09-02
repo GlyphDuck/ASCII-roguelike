@@ -31,8 +31,9 @@ namespace ASCII_roguelike.Core
                 y = world.Creatures[0].Y;
                 ConsoleKey key = Console.ReadKey(true).Key;
                 run = controller.Update(key);
-                render.UpdateRendering(world.GetTileSymbol(x, y), world.GetTileColor(x, y), x, y);
-                render.UpdateRendering(player.Symbol, player.Color, player.X, player.Y);
+                // Обновляем камеру и полностью перерисовываем видимую область каждый кадр,
+                // чтобы камера, следящая за игроком, корректно отображала смещение.
+                render.GetViewportWithEntities();
             }
         }
     }

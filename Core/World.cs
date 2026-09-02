@@ -34,7 +34,7 @@ namespace ASCII_roguelike.Core
         public bool CanMove(int x, int y)
         {
             var (width, height) = WorldMap.GetMapSize();
-            if (x < 0 || x >= width || y < 0 || y >= height)
+            if (x < 0 || x >= width || y < 0 || y >= height-3)
                 return false;
             var tile = WorldMap.GetTile(x, y);
             var staticEntity = StaticEntities.FirstOrDefault(e => e.X == x && e.Y == y);

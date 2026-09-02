@@ -12,7 +12,7 @@
             Y = y;
         }
 
-        public void Interact()
+        public new void Interact()
         {
             if (!IsOpened)
             {

@@ -40,38 +40,81 @@ namespace ASCII_roguelike.Rendering
 
         public void GetViewportWithEntities()
         {
-            Viewport = GetViewport();
+            // Build new viewport (tiles + UI)
+            ConsoleCell[] newViewport = GetViewport();
 
+            // Overlay creatures
             foreach (var creature in World.Creatures)
             {
                 int relativeX = creature.X - Camera.X;
                 int relativeY = creature.Y - Camera.Y;
                 if (relativeX >= 0 && relativeX < Camera.CameraWidth && relativeY >= 0 && relativeY < Camera.CameraHeight)
                 {
-                    Viewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(creature.Symbol, creature.Color);
+                    newViewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(creature.Symbol, creature.Color);
                 }
             }
+
+            // Overlay static entities
             foreach (var entity in World.StaticEntities)
             {
                 int relativeX = entity.X - Camera.X;
                 int relativeY = entity.Y - Camera.Y;
                 if (relativeX >= 0 && relativeX < Camera.CameraWidth && relativeY >= 0 && relativeY < Camera.CameraHeight)
                 {
-                    Viewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(entity.Symbol, entity.Color);
+                    newViewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(entity.Symbol, entity.Color);
                 }
             }
 
-            Console.Clear();
-            for (int j = 0; j < Camera.CameraHeight; j++)
+            // Determine whether a full redraw is needed (first frame or uninitialized buffer)
+            bool fullRedraw = Viewport == null;
+            if (!fullRedraw)
             {
-                for (int i = 0; i < Camera.CameraWidth; i++)
+                for (int i = 0; i < Viewport.Length; i++)
                 {
-                    Console.ForegroundColor = Viewport[j * Camera.CameraWidth + i].Color;
-                    Console.Write(Viewport[j * Camera.CameraWidth + i].Symbol);
+                    if (Viewport[i] == null)
+                    {
+                        fullRedraw = true;
+                        break;
+                    }
                 }
-                if (j != Camera.CameraHeight - 1)
-                    Console.WriteLine();
             }
+
+            if (fullRedraw)
+            {
+                // Full screen draw for the first frame or when buffer is not initialized
+                Console.Clear();
+                for (int j = 0; j < Camera.CameraHeight; j++)
+                {
+                    for (int i = 0; i < Camera.CameraWidth; i++)
+                    {
+                        var cell = newViewport[j * Camera.CameraWidth + i];
+                        Console.ForegroundColor = cell.Color;
+                        Console.Write(cell.Symbol);
+                    }
+                    if (j != Camera.CameraHeight - 1)
+                        Console.WriteLine();
+                }
+            }
+            else
+            {
+                // Incremental update: only redraw changed cells
+                for (int j = 0; j < Camera.CameraHeight; j++)
+                {
+                    for (int i = 0; i < Camera.CameraWidth; i++)
+                    {
+                        int idx = j * Camera.CameraWidth + i;
+                        var oldCell = Viewport[idx];
+                        var newCell = newViewport[idx];
+                        if (oldCell.Symbol != newCell.Symbol || oldCell.Color != newCell.Color)
+                        {
+                            UpdateRendering(newCell.Symbol, newCell.Color, i, j);
+                        }
+                    }
+                }
+            }
+
+            // Swap buffers
+            Viewport = newViewport;
         }
 
         public void UpdateRendering(char symbol, ConsoleColor color, int x, int y)
@@ -86,6 +129,7 @@ namespace ASCII_roguelike.Rendering
             Camera = new Camera(x, y, width, height);
             World = world;
             UI = new UIGameWindow(width, height);
+            Viewport = new ConsoleCell[width * height];
         }
     }
 }

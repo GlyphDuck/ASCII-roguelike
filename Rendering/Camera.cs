@@ -1,4 +1,6 @@
 ﻿using ASCII_roguelike.Core;
+using ASCII_roguelike.Entites.Creatures;
+using System;
 
 namespace ASCII_roguelike.Rendering
 {
@@ -8,6 +10,7 @@ namespace ASCII_roguelike.Rendering
         public int Y { get; set; }
         public int CameraWidth { get; set; }
         public int CameraHeight { get; set; }
+        public Player Target { get; set; }
         public Camera()
         {
             X = 0;
@@ -34,6 +37,27 @@ namespace ASCII_roguelike.Rendering
         {
             X = playerX - CameraWidth / 2;
             Y = playerY - CameraHeight / 2;
+        }
+
+        // Обновляет позицию камеры по целевому игроку и ограничивает по границам карты
+        public void Update(World world)
+        {
+            if (Target == null || world == null)
+                return;
+
+            var (mapWidth, mapHeight) = world.WorldMap.GetMapSize();
+
+            X = Target.X - CameraWidth / 2;
+            Y = Target.Y - CameraHeight / 2;
+
+            if (X < 0) X = 0;
+            if (Y < 0) Y = 0;
+
+            int maxX = Math.Max(0, mapWidth - CameraWidth);
+            int maxY = Math.Max(0, mapHeight - CameraHeight);
+
+            if (X > maxX) X = maxX;
+            if (Y > maxY) Y = maxY;
         }
     }
 }
