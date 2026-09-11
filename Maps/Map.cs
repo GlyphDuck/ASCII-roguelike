@@ -4,7 +4,7 @@ namespace ASCII_roguelike
 {
     internal class Map
     {
-        public Tile[,] Tiles { get; private set; }
+        public Tile[,] Tiles { get; private set; } = new Tile[0, 0];
 
         private Tile[,] CreateMap(int height, int width)
         {

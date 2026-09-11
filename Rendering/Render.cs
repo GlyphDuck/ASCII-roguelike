@@ -1,21 +1,21 @@
 ﻿using ASCII_roguelike.Core;
-using ASCII_roguelike.Entites;
-using ASCII_roguelike.Entites.Creatures;
 using ASCII_roguelike.UI;
 
 namespace ASCII_roguelike.Rendering
 {
+    // Отвечает за визуализацию мира в консоли: карта, интерфейс и сущности объединяются в один буфер.
     internal class Render
     {
         public Camera Camera { get; }
         public World World { get; }
         public UIGameWindow UI { get; }
-        ConsoleCell[] Viewport { get; set; }
+        ConsoleCell?[] Viewport { get; set; }
 
+        // Создаёт видимую область камеры: берёт тайлы из мира и накладывает поверх них интерфейс.
         public ConsoleCell[] GetViewport()
         {
             ConsoleCell[] viewport = new ConsoleCell[Camera.CameraWidth * Camera.CameraHeight];
-            ConsoleCell[] UIviewport = UI.GetInterfaceViewport();
+            ConsoleCell?[] UIviewport = UI.GetInterfaceViewport();
             for (int i = 0; i < Camera.CameraWidth; i++)
             {
                 for (int j = 0; j < Camera.CameraHeight; j++)
@@ -24,54 +24,79 @@ namespace ASCII_roguelike.Rendering
                     int worldY = Camera.Y + j;
                     if (worldX >= 0 && worldX < World.WorldMap.GetMapSize().Item1 && worldY >= 0 && worldY < World.WorldMap.GetMapSize().Item2)
                     {
-                        if (UIviewport[j * Camera.CameraWidth + i].Symbol != ' ')
-                            viewport[j * Camera.CameraWidth + i] = UIviewport[j * Camera.CameraWidth + i];
+                        ConsoleCell? uiCell = UIviewport[j * Camera.CameraWidth + i];
+                        if (uiCell is not null)
+                            viewport[j * Camera.CameraWidth + i] = uiCell;
                         else
-                            viewport[j * Camera.CameraWidth + i] = new ConsoleCell(World.WorldMap.Tiles[worldY, worldX].Symbol, World.WorldMap.Tiles[worldY, worldX].Color);
+                        {
+                            var tile = World.WorldMap.Tiles[worldY, worldX];
+                            viewport[j * Camera.CameraWidth + i] = new ConsoleCell(
+                                tile.Symbol,
+                                tile.Color,
+                                tile.BackgroundColor);
+                        }
                     }
                     else
                     {
-                        viewport[j * Camera.CameraWidth + i] = new ConsoleCell(' ', ConsoleColor.White);
+                        viewport[j * Camera.CameraWidth + i] = new ConsoleCell(
+                            ' ',
+                            ConsoleColor.White,
+                            ConsoleColor.Black);
                     }
                 }
             }
             return viewport;
         }
 
-        public void GetViewportWithEntities()
+
+        // Приводит один символ в конкретную позицию консоли, не перерисовывая весь экран.
+        public void UpdateRendering(
+            char symbol,
+            ConsoleColor color,
+            ConsoleColor backgroundColor,
+            int x,
+            int y)
         {
-            // Build new viewport (tiles + UI)
-            ConsoleCell[] newViewport = GetViewport();
+            Console.SetCursorPosition(x, y);
+            Console.ForegroundColor = color;
+            Console.BackgroundColor = backgroundColor;
+            Console.Write(symbol);
+        }
 
-            // Overlay creatures
-            foreach (var creature in World.Creatures)
-            {
-                int relativeX = creature.X - Camera.X;
-                int relativeY = creature.Y - Camera.Y;
-                if (relativeX >= 0 && relativeX < Camera.CameraWidth && relativeY >= 0 && relativeY < Camera.CameraHeight)
-                {
-                    newViewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(creature.Symbol, creature.Color);
-                }
-            }
+        public void RenderFrame()
+        {
+            ConsoleCell[] frame = ComposeFrame();
+            Flush(frame);
+        }
 
-            // Overlay static entities
-            foreach (var entity in World.StaticEntities)
-            {
-                int relativeX = entity.X - Camera.X;
-                int relativeY = entity.Y - Camera.Y;
-                if (relativeX >= 0 && relativeX < Camera.CameraWidth && relativeY >= 0 && relativeY < Camera.CameraHeight)
-                {
-                    newViewport[relativeY * Camera.CameraWidth + relativeX] = new ConsoleCell(entity.Symbol, entity.Color);
-                }
-            }
+        private ConsoleCell[] ComposeFrame()
+        {
+            int width = Camera.CameraWidth;
+            int height = Camera.CameraHeight;
 
-            // Determine whether a full redraw is needed (first frame or uninitialized buffer)
-            bool fullRedraw = Viewport == null;
+            var frame = new ConsoleCell[width * height];
+
+            DrawMap(frame);
+            DrawStaticEntities(frame);
+            DrawCreatures(frame);
+            DrawInterface(frame);
+
+            return frame;
+        }
+
+        private void Flush(ConsoleCell[] frame)
+        {
+            int width = Camera.CameraWidth;
+            int height = Camera.CameraHeight;
+            ConsoleCell?[] oldViewport = Viewport;
+
+            bool fullRedraw = oldViewport.Length != frame.Length;
+
             if (!fullRedraw)
             {
-                for (int i = 0; i < Viewport.Length; i++)
+                for (int i = 0; i < oldViewport.Length; i++)
                 {
-                    if (Viewport[i] == null)
+                    if (oldViewport[i] == null)
                     {
                         fullRedraw = true;
                         break;
@@ -79,49 +104,134 @@ namespace ASCII_roguelike.Rendering
                 }
             }
 
-            if (fullRedraw)
+            if (fullRedraw) Console.Clear();
+
+            for (int y = 0; y < height; y++)
             {
-                // Full screen draw for the first frame or when buffer is not initialized
-                Console.Clear();
-                for (int j = 0; j < Camera.CameraHeight; j++)
+                for (int x = 0; x < width; x++)
                 {
-                    for (int i = 0; i < Camera.CameraWidth; i++)
-                    {
-                        var cell = newViewport[j * Camera.CameraWidth + i];
-                        Console.ForegroundColor = cell.Color;
-                        Console.Write(cell.Symbol);
-                    }
-                    if (j != Camera.CameraHeight - 1)
-                        Console.WriteLine();
-                }
-            }
-            else
-            {
-                // Incremental update: only redraw changed cells
-                for (int j = 0; j < Camera.CameraHeight; j++)
-                {
-                    for (int i = 0; i < Camera.CameraWidth; i++)
-                    {
-                        int idx = j * Camera.CameraWidth + i;
-                        var oldCell = Viewport[idx];
-                        var newCell = newViewport[idx];
-                        if (oldCell.Symbol != newCell.Symbol || oldCell.Color != newCell.Color)
-                        {
-                            UpdateRendering(newCell.Symbol, newCell.Color, i, j);
-                        }
-                    }
+                    int index = y * width + x;
+                    ConsoleCell newCell = frame[index];
+                    ConsoleCell? oldCell = fullRedraw ? null : oldViewport[index];
+
+                    bool changed = fullRedraw ||
+                        oldCell is null ||
+                        oldCell.Symbol != newCell.Symbol ||
+                        oldCell.Color != newCell.Color ||
+                        oldCell.BackgroundColor != newCell.BackgroundColor;
+
+                    if (!changed) continue;
+
+                    Console.SetCursorPosition(x, y);
+                    Console.ForegroundColor = newCell.Color;
+                    Console.BackgroundColor = newCell.BackgroundColor;
+                    Console.Write(newCell.Symbol);
                 }
             }
 
-            // Swap buffers
-            Viewport = newViewport;
+            Console.ResetColor();
+            Viewport = frame;
         }
 
-        public void UpdateRendering(char symbol, ConsoleColor color, int x, int y)
+        private void DrawMap(ConsoleCell[] frame)
         {
-            Console.SetCursorPosition(x, y);
-            Console.ForegroundColor = color;
-            Console.Write(symbol);
+            int width = Camera.CameraWidth;
+            int height = Camera.CameraHeight;
+            var (mapWidth, mapHeight) = World.WorldMap.GetMapSize();
+
+            for (int screenY = 0; screenY < height; screenY++)
+            {
+                for (int screenX = 0; screenX < width; screenX++)
+                {
+                    int worldX = Camera.X + screenX;
+                    int worldY = Camera.Y + screenY;
+                    int index = screenY * width + screenX;
+
+                    if (worldX >= 0 && worldX < mapWidth
+                        && worldY >= 0 && worldY < mapHeight)
+                    {
+                        var tile = World.WorldMap.GetTile(worldX, worldY);
+                        frame[index] = new ConsoleCell(
+                            tile.Symbol,
+                            tile.Color,
+                            tile.BackgroundColor);
+                    }
+                    else
+                    {
+                        frame[index] = new ConsoleCell(
+                            ' ',
+                            ConsoleColor.White,
+                            ConsoleColor.Black);
+                    }
+                }
+            }
+        }
+        private void DrawStaticEntities(ConsoleCell[] frame)
+        {
+            foreach (var entity in World.StaticEntities)
+            {
+                if (!TryGetScreenPosition(
+                    entity.X,
+                    entity.Y,
+                    out int x,
+                    out int y))
+                {
+                    continue;
+                }
+                int index = y * Camera.CameraWidth + x;
+                frame[index] = new ConsoleCell(
+                    entity.Symbol,
+                    entity.Color,
+                    entity.BackgroundColor);
+            }
+        }
+
+        private void DrawCreatures(ConsoleCell[] frame)
+        {
+            foreach (var creature in World.Creatures)
+            {
+                if (!TryGetScreenPosition(
+                    creature.X,
+                    creature.Y,
+                    out int x,
+                    out int y))
+                {
+                    continue;
+                }
+
+                int index = y * Camera.CameraWidth + x;
+                frame[index] = new ConsoleCell(
+                    creature.Symbol,
+                    creature.Color,
+                    creature.BackgroundColor);
+            }
+        }
+
+        private void DrawInterface(ConsoleCell[] frame)
+        {
+            ConsoleCell?[] ui = UI.GetInterfaceViewport();
+
+            for (int i = 0; i < ui.Length; i++)
+            {
+                ConsoleCell? uiCell = ui[i];
+                if (uiCell is not null)
+                {
+                    frame[i] = uiCell;
+                }
+            }
+        }
+
+        private bool TryGetScreenPosition(
+            int worldX,
+            int worldY,
+            out int screenX,
+            out int screenY)
+        {
+            screenX = worldX - Camera.X;
+            screenY = worldY - Camera.Y;
+
+            return screenX >= 0 && screenY >= 0 &&
+                screenX < Camera.CameraWidth && screenY < Camera.CameraHeight;
         }
 
         public Render(World world, int x, int y, int width, int height)
@@ -129,7 +239,7 @@ namespace ASCII_roguelike.Rendering
             Camera = new Camera(x, y, width, height);
             World = world;
             UI = new UIGameWindow(width, height);
-            Viewport = new ConsoleCell[width * height];
+            Viewport = new ConsoleCell?[width * height];
         }
     }
 }

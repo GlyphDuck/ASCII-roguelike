@@ -9,31 +9,64 @@ namespace ASCII_roguelike.Core
         public void Run()
         {
             Console.CursorVisible = false;
-            Console.Title = "ISCII Roguelike";
+            Console.Title = "ASCII Roguelike";
             Console.OutputEncoding = Encoding.UTF8;
 
-            int height = Console.WindowHeight;
-            int width = Console.WindowWidth;
-            int x = 0;
-            int y = 0;
-            bool run = true;
-            Player player = new Player(width / 2, height / 2);
-            World world = new World(player, "Default World", 1, height, width);
-            Render render = new Render(world, 0, 0, width, height);
-            PlayerController controller = new PlayerController(player, world, render.Camera, new InputHandler());
+            int viewportWidth = Console.WindowWidth;
+            int viewportHeight = Console.WindowHeight;
 
-            Console.Clear();
-            render.GetViewportWithEntities();
+            // Мир должен быть больше видимой области.
+            int mapWidth = viewportWidth * 3;
+            int mapHeight = viewportHeight * 3;
 
-            while (run)
+            var player = new Player(mapWidth / 2, mapHeight / 2);
+            var world = new World(
+                player,
+                "Default World",
+                difficulty: 1,
+                height: mapHeight,
+                width: mapWidth);
+
+            var render = new Render(
+                world,
+                x: 0,
+                y: 0,
+                width: viewportWidth,
+                height: viewportHeight);
+
+            var controller = new PlayerController(
+                player,
+                world,
+                render.Camera,
+                new InputHandler());
+
+            try
             {
-                x = world.Creatures[0].X;
-                y = world.Creatures[0].Y;
-                ConsoleKey key = Console.ReadKey(true).Key;
-                run = controller.Update(key);
-                // Обновляем камеру и полностью перерисовываем видимую область каждый кадр,
-                // чтобы камера, следящая за игроком, корректно отображала смещение.
-                render.GetViewportWithEntities();
+                // Камера должна занять правильную позицию до первого кадра.
+                controller.UpdateCamera();
+                render.RenderFrame();
+
+                bool isRunning = true;
+
+                while (isRunning)
+                {
+                    ConsoleKey key = Console.ReadKey(intercept: true).Key;
+
+                    // Сначала меняется состояние игрока и камеры.
+                    isRunning = controller.Update(key);
+
+                    if (isRunning)
+                    {
+                        // Затем строится и выводится новый кадр.
+                        render.RenderFrame();
+                    }
+                }
+            }
+            finally
+            {
+                Console.ResetColor();
+                Console.CursorVisible = true;
+                Console.Clear();
             }
         }
     }

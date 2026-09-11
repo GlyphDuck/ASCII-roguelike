@@ -7,9 +7,9 @@ namespace ASCII_roguelike.UI
     {
         int Width { get; set; }
         int Height { get; set; }
-        ConsoleCell[] ConsoleInterface { get; set; }
+        ConsoleCell?[] ConsoleInterface { get; set; }
 
-        public ConsoleCell[] GetInterfaceViewport()
+        public ConsoleCell?[] GetInterfaceViewport()
         {
             return ConsoleInterface;
         }
@@ -65,11 +65,11 @@ namespace ASCII_roguelike.UI
                     }
                     else if (j == Height - 2)
                     {
-                        ConsoleInterface[i + j * Width] = new ConsoleCell('.', ConsoleColor.White);
+                        ConsoleInterface[i + j * Width] = new ConsoleCell(' ', ConsoleColor.White);
                     }
                     else
                     {
-                        ConsoleInterface[i + j * Width] = new ConsoleCell(' ', ConsoleColor.White);
+                        ConsoleInterface[i + j * Width] = null;
                     }
                 }
             }

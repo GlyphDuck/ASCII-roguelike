@@ -23,13 +23,21 @@
             Color = ConsoleColor.Green;
             Speed = 1;
         }
-        public Creature(int x, int y, int speed, int hp, char symbol, ConsoleColor color)
+        public Creature(
+            int x,
+            int y,
+            int speed,
+            int hp,
+            char symbol,
+            ConsoleColor color,
+            ConsoleColor backgroundColor = ConsoleColor.Black)
         {
             HP = hp;
             X = x;
             Y = y;
             Symbol = symbol;
             Color = color;
+            BackgroundColor = backgroundColor;
             Speed = speed;
         }
     }

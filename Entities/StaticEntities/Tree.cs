@@ -7,7 +7,8 @@ namespace ASCII_roguelike.Entites.StaticEntities
         public Tree(int x, int y)
         {
             Symbol = '♣';
-            Color = ConsoleColor.Green;
+            Color = ConsoleColor.DarkGreen;
+            BackgroundColor = ConsoleColor.Green;
             X = x;
             Y = y;
         }

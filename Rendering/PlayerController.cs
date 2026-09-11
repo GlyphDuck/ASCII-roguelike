@@ -6,10 +6,10 @@ using System.Text;
 
 namespace ASCII_roguelike.Core
 {
+    // Контроллер отвечает за ввод игрока и перемещение персонажа по миру.
+    // После каждого допустимого шага камера подстраивается под новую позицию героя.
     internal class PlayerController
     {
-        private int _cameraX, _cameraY;
-        private int _relativeX, _relativeY;
         private Player _player;
         private World _world;
         private Camera _camera;
@@ -21,9 +21,11 @@ namespace ASCII_roguelike.Core
             _world = world;
             _camera = camera;
             _inputHandler = inputHandler;
-            // camera будет следовать за игроком
+            // Камера всегда будет следовать за игроком, поэтому привязываем её к персонажу.
             _camera.Target = _player;
         }
+
+        // Обрабатывает нажатие клавиши и преобразует его в действие перемещения или выход из игры.
         public bool Update(ConsoleKey key)
         {
             var action = _inputHandler.GetAction(key);
@@ -43,10 +45,11 @@ namespace ASCII_roguelike.Core
                     return true;
                 case InputHandler.InputAction.Escape:
                     return false;
-                default: return false;
+                default: return true;
             }
         }
 
+        // Двигает игрока в указанном направлении, если целевая клетка доступна.
         public void Move(int x, int y)
         {
             int newX = _player.X + x * _player.Speed;
@@ -60,6 +63,7 @@ namespace ASCII_roguelike.Core
             UpdateCamera();
         }
 
+        // После перемещения обновляет позицию камеры, чтобы игрок всегда оставался в центре видимой области.
         public void UpdateCamera()
         {
             _camera.Update(_world);
